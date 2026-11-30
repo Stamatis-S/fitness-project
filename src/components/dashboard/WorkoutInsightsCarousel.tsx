@@ -3,9 +3,12 @@ import { Card } from "@/components/ui/card";
 import type { WorkoutLog } from "@/components/saved-exercises/types";
 import { Activity, Award, TrendingUp, Dumbbell, Flame, Trophy, Target } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { DashboardSummary } from "@/hooks/useDashboardSummary";
 
 interface WorkoutInsightsCarouselProps {
   logs: WorkoutLog[];
+  /** All-time aggregates from the database; when present they replace the log-based totals. */
+  summary?: DashboardSummary;
 }
 
 interface InsightCardProps {
@@ -35,7 +38,7 @@ function InsightCard({ icon, label, value, gradient, subValue }: InsightCardProp
   );
 }
 
-function computeInsights(logs: WorkoutLog[]) {
+function computeInsights(logs: WorkoutLog[], summary?: DashboardSummary) {
   const categoryCounts: Record<string, number> = {};
   const exerciseCounts: Record<string, number> = {};
   let totalVolume = 0;
@@ -85,8 +88,14 @@ function computeInsights(logs: WorkoutLog[]) {
     return `${v} kg`;
   };
 
+  if (summary) {
+    totalVolume = Number(summary.total_volume) || 0;
+    maxWeight = summary.max_weight ?? { name: "—", weight: 0 };
+    summary.workout_dates.forEach(d => uniqueDatesSet.add(d));
+  }
+  const totalSets = summary ? Number(summary.total_sets) || 0 : logs.length;
   const uniqueDates = uniqueDatesSet.size;
-  const avgSetsPerDay = uniqueDates === 0 ? "0" : (logs.length / uniqueDates).toFixed(1);
+  const avgSetsPerDay = uniqueDates === 0 ? "0" : (totalSets / uniqueDates).toFixed(1);
 
   const sortedDates = [...uniqueDatesSet].sort();
   let bestStreak = sortedDates.length > 0 ? 1 : 0;
@@ -105,18 +114,18 @@ function computeInsights(logs: WorkoutLog[]) {
 
   return {
     uniqueWorkouts: uniqueDates,
-    mostTrainedCategory,
+    mostTrainedCategory: summary ? summary.top_category ?? "—" : mostTrainedCategory,
     totalVolume: formatVol(totalVolume),
     weeklyVolume: formatVol(weeklyVolume),
-    mostUsed,
+    mostUsed: summary ? summary.top_exercise ?? { name: "—", sets: 0 } : mostUsed,
     maxWeight,
     avgSetsPerDay,
     bestStreak,
   };
 }
 
-export function WorkoutInsightsCarousel({ logs }: WorkoutInsightsCarouselProps) {
-  const insights = useMemo(() => computeInsights(logs), [logs]);
+export function WorkoutInsightsCarousel({ logs, summary }: WorkoutInsightsCarouselProps) {
+  const insights = useMemo(() => computeInsights(logs, summary), [logs, summary]);
   const { t } = useTranslation();
 
   // Translate the most trained category name

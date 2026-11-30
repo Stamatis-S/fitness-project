@@ -406,10 +406,15 @@ export type Database = {
       }
     }
     Functions: {
+      get_dashboard_summary: {
+        Args: { p_week_start: string }
+        Returns: Json
+      }
       calculate_fitness_score: {
         Args: { user_id_param: string }
         Returns: number
       }
+      get_dashboard_summary: { Args: { p_week_start: string }; Returns: Json }
       get_user_comparison_stats: {
         Args: { time_range?: string }
         Returns: {

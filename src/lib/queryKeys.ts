@@ -11,6 +11,7 @@ export const workoutKeys = {
   logs: (userId?: string) => [...workoutKeys.user(userId), "logs"] as const,
   logsRecent: (userId?: string) => [...workoutKeys.logs(userId), "recent"] as const,
   logsAll: (userId?: string) => [...workoutKeys.logs(userId), "all"] as const,
+  logsSummary: (userId?: string) => [...workoutKeys.logs(userId), "summary"] as const,
   logsPaginated: (userId?: string, ...rest: unknown[]) =>
     [...workoutKeys.logs(userId), "paginated", ...rest] as const,
   logsPlan: (userId?: string) => [...workoutKeys.logs(userId), "plan"] as const,
