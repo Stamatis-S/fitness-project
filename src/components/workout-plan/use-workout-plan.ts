@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -8,10 +8,11 @@ import { generateWorkoutPlan } from "./workout-plan-generator";
 import type { WorkoutLog } from "@/components/saved-exercises/types";
 import type { WorkoutPlan, WorkoutExercise } from "./types";
 import type { ExerciseCategory } from "@/lib/constants";
-import { workoutKeys } from "@/lib/queryKeys";
+import { workoutKeys, invalidateWorkoutData } from "@/lib/queryKeys";
 
 export function useWorkoutPlan(userId: string | undefined) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [generatedPlans, setGeneratedPlans] = useState<WorkoutPlan[]>([]);
   const [currentPlanIndex, setCurrentPlanIndex] = useState(0);
   const [isGenerating, setIsGenerating] = useState(true);
@@ -238,6 +239,7 @@ export function useWorkoutPlan(userId: string | undefined) {
 
       if (error) throw error;
 
+      await invalidateWorkoutData(queryClient, userId);
       toast.success("Workout plan saved successfully!");
       navigate('/saved-exercises');
     } catch (error) {

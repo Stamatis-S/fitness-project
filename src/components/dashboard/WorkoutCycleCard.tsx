@@ -50,7 +50,7 @@ export function WorkoutCycleCard({ lastWorkoutDate, workoutDates, compact }: Wor
   }, [session, navigate]);
 
   const { data: currentCycle, refetch: refetchCycle } = useQuery({
-    queryKey: workoutKeys.cycle,
+    queryKey: workoutKeys.cycle(session?.user?.id),
     queryFn: async () => {
       const { data, error } = await supabase
         .from('workout_cycles')

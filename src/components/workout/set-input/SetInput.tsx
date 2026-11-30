@@ -9,6 +9,7 @@ import { SetInputProps } from "./types";
 import { SetControl } from "./SetControl";
 import { QuickSelectButtons } from "./QuickSelectButtons";
 import { DeleteSetDialog } from "./DeleteSetDialog";
+import { workoutKeys } from "@/lib/queryKeys";
 
 export function SetInput({ index, onRemove, exerciseLabel, fieldArrayPath = "sets", customExercise }: SetInputProps) {
   const { session } = useAuth();
@@ -33,7 +34,7 @@ export function SetInput({ index, onRemove, exerciseLabel, fieldArrayPath = "set
   const effectiveCustomExercise = customExercise || formExerciseName || formCustomExercise;
 
   const { data: frequentValues } = useQuery({
-    queryKey: ['frequent-workout-values', session?.user.id, selectedExercise, effectiveCustomExercise, isCustomExercise],
+    queryKey: workoutKeys.frequentValues(session?.user.id, selectedExercise, effectiveCustomExercise, isCustomExercise),
     queryFn: async () => {
       if (!session?.user.id) return { weights: [], reps: [] };
 
@@ -89,7 +90,7 @@ export function SetInput({ index, onRemove, exerciseLabel, fieldArrayPath = "set
   });
 
   const { data: lastWorkoutValues, isLoading: isLoadingLast } = useQuery({
-    queryKey: ['last-workout-values', session?.user.id, selectedExercise, effectiveCustomExercise, index + 1, isCustomExercise],
+    queryKey: workoutKeys.lastWorkoutValues(session?.user.id, selectedExercise, effectiveCustomExercise, index + 1, isCustomExercise),
     queryFn: async () => {
       if (!session?.user.id) {
         return { lastWeight: null, lastReps: null, lastDate: null };

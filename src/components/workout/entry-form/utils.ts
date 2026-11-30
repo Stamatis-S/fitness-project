@@ -4,13 +4,15 @@ import { toast } from "sonner";
 
 
 import { playFeedback } from "@/hooks/useHaptic";
+import type { QueryClient } from "@tanstack/react-query";
+import { invalidateWorkoutData } from "@/lib/queryKeys";
 
 export async function saveExercise(
   data: ExerciseFormData, 
   selectedCategory: string | null, 
   userId: string, 
   setIsSubmitting: (value: boolean) => void,
-  invalidateQueries?: () => void
+  queryClient: QueryClient
 ): Promise<boolean> {
   try {
     if (!selectedCategory) {
@@ -138,13 +140,8 @@ export async function saveExercise(
 
     if (error) throw error;
 
-    // Invalidate queries to refresh dashboard data
-    if (invalidateQueries) {
-      invalidateQueries();
-    }
-    
-    // Also invalidate workout_cycle query to update the cycle progress
-    // This is done via a global invalidation pattern
+    // Wait for mounted workout views to refresh before reporting success.
+    await invalidateWorkoutData(queryClient, userId);
 
     playFeedback('success');
     toast.success("Exercise logged successfully!");

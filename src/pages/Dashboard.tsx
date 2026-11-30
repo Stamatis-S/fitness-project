@@ -113,9 +113,7 @@ export default function Dashboard() {
   }, [workoutDates]);
 
   const handleRefresh = useCallback(async () => {
-    await Promise.all([
-      invalidateWorkoutData(queryClient, session?.user.id),
-    ]);
+    await invalidateWorkoutData(queryClient, session?.user.id);
     toast.success(t("common.refreshed"));
   }, [queryClient, session?.user.id, t]);
 

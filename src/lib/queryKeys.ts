@@ -1,32 +1,40 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 /**
- * Centralised TanStack Query keys for workout data.
- * All workout log queries share the ['workout_logs'] prefix so a single
- * invalidation refreshes the Dashboard, Saved Exercises and Workout Plan instantly.
+ * Every query derived from workout logs lives under the same user namespace.
+ * Different suffixes keep each view's cache focused, while one prefix
+ * invalidation refreshes Dashboard, History, Quick Add and set suggestions.
  */
 export const workoutKeys = {
-  logs: ["workout_logs"] as const,
-  logsRecent: (userId?: string) => ["workout_logs", "recent", userId] as const,
-  logsAll: (userId?: string) => ["workout_logs", "all", userId] as const,
+  all: ["workout-data"] as const,
+  user: (userId?: string) => ["workout-data", userId ?? "anonymous"] as const,
+  logs: (userId?: string) => [...workoutKeys.user(userId), "logs"] as const,
+  logsRecent: (userId?: string) => [...workoutKeys.logs(userId), "recent"] as const,
+  logsAll: (userId?: string) => [...workoutKeys.logs(userId), "all"] as const,
   logsPaginated: (userId?: string, ...rest: unknown[]) =>
-    ["workout_logs", "paginated", userId, ...rest] as const,
-  logsPlan: (userId?: string) => ["workout_logs", "plan", userId] as const,
-  dates: (userId?: string) => ["all_workout_dates", userId] as const,
-  cycle: ["workout_cycle"] as const,
-  cycles: (userId?: string) => ["workout_cycles", userId] as const,
-  recentExercises: (userId?: string) => ["recent-exercises", userId] as const,
-  workoutDays: (userId?: string) => ["workout-days", userId] as const,
+    [...workoutKeys.logs(userId), "paginated", ...rest] as const,
+  logsPlan: (userId?: string) => [...workoutKeys.logs(userId), "plan"] as const,
+  dates: (userId?: string) => [...workoutKeys.user(userId), "dates"] as const,
+  cycle: (userId?: string) => [...workoutKeys.user(userId), "cycle"] as const,
+  cycles: (userId?: string) => [...workoutKeys.user(userId), "cycles"] as const,
+  recentExercises: (userId?: string) =>
+    [...workoutKeys.user(userId), "recent-exercises"] as const,
+  workoutDays: (userId?: string) =>
+    [...workoutKeys.user(userId), "workout-days"] as const,
+  frequentValues: (userId?: string, ...rest: unknown[]) =>
+    [...workoutKeys.user(userId), "frequent-workout-values", ...rest] as const,
+  lastWorkoutValues: (userId?: string, ...rest: unknown[]) =>
+    [...workoutKeys.user(userId), "last-workout-values", ...rest] as const,
 };
 
-/** Invalidate every query that depends on workout log data. */
+/**
+ * Mark every workout-derived view stale and refetch the mounted ones.
+ * Inactive views refetch when opened, so navigation never shows fresh-cache
+ * values from before a save or deletion.
+ */
 export function invalidateWorkoutData(queryClient: QueryClient, userId?: string) {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: workoutKeys.logs }),
-    queryClient.invalidateQueries({ queryKey: workoutKeys.dates(userId) }),
-    queryClient.invalidateQueries({ queryKey: workoutKeys.cycle }),
-    queryClient.invalidateQueries({ queryKey: workoutKeys.cycles(userId) }),
-    queryClient.invalidateQueries({ queryKey: workoutKeys.recentExercises(userId) }),
-    queryClient.invalidateQueries({ queryKey: workoutKeys.workoutDays(userId) }),
-  ]);
+  return queryClient.invalidateQueries({
+    queryKey: userId ? workoutKeys.user(userId) : workoutKeys.all,
+    refetchType: "active",
+  });
 }

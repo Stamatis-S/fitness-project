@@ -16,7 +16,6 @@ import { FormStepSets } from "@/components/workout/entry-form/FormStepSets";
 import { saveExercise } from "@/components/workout/entry-form/utils";
 import type { WorkoutTemplate } from "@/hooks/useWorkoutTemplates";
 import { toast } from "sonner";
-import { invalidateWorkoutData } from "@/lib/queryKeys";
 
 interface SetData {
   weight: number;
@@ -160,10 +159,7 @@ export function ExerciseEntryForm({
       selectedCategory,
       session?.user?.id || '',
       setIsSubmitting,
-      () => {
-        // Invalidate all workout-related queries including cycle
-        invalidateWorkoutData(queryClient, session?.user?.id);
-      }
+      queryClient
     );
     
     if (success) {
